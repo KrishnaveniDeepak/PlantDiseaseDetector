@@ -1,0 +1,90 @@
+import tensorflow as tf
+from tensorflow.keras.preprocessing.image import ImageDataGenerator
+from tensorflow.keras import layers, models
+
+print("🚀 Starting Plant Disease Model Training...")
+
+# 📁 Paths
+train_path = r"./New Plant Diseases Dataset(Augmented)/train"
+val_path = r"./New Plant Diseases Dataset(Augmented)/valid"
+
+print("📂 Loading dataset...")
+
+# ⚡ LIMIT IMAGES PER CLASS
+MAX_IMAGES_PER_CLASS = 200
+
+# 🔄 Generators
+train_gen = ImageDataGenerator(rescale=1./255)
+val_gen = ImageDataGenerator(rescale=1./255)
+
+train_data = train_gen.flow_from_directory(
+    train_path,
+    target_size=(128,128),
+    batch_size=32,
+    class_mode='categorical'
+)
+
+val_data = val_gen.flow_from_directory(
+    val_path,
+    target_size=(128,128),
+    batch_size=32,
+    class_mode='categorical'
+)
+
+print("✅ Dataset loaded successfully!")
+print(f"📊 Number of classes: {train_data.num_classes}")
+print(f"📊 Class labels: {list(train_data.class_indices.keys())}")
+
+# 🧠 Model
+print("🧠 Building model...")
+
+model = models.Sequential([
+    layers.Conv2D(32, (3,3), activation='relu', input_shape=(128,128,3)),
+    layers.MaxPooling2D(2,2),
+
+    layers.Conv2D(64, (3,3), activation='relu'),
+    layers.MaxPooling2D(2,2),
+
+    layers.Conv2D(128, (3,3), activation='relu'),
+    layers.MaxPooling2D(2,2),
+
+    layers.Flatten(),
+    layers.Dense(128, activation='relu'),
+    layers.Dense(train_data.num_classes, activation='softmax')
+])
+
+print("⚙️ Compiling model...")
+
+# ⚙️ Compile
+model.compile(
+    optimizer='adam',
+    loss='categorical_crossentropy',
+    metrics=['accuracy']
+)
+
+# ⚡ Calculate steps
+steps_per_epoch = (train_data.num_classes * MAX_IMAGES_PER_CLASS) // 32
+val_steps = (val_data.num_classes * MAX_IMAGES_PER_CLASS) // 32
+
+print(f"📈 Steps per epoch: {steps_per_epoch}")
+print(f"📉 Validation steps: {val_steps}")
+
+print("🔥 Starting training...")
+
+# 🚀 Train
+history = model.fit(
+    train_data,
+    validation_data=val_data,
+    epochs=5,
+    steps_per_epoch=steps_per_epoch,
+    validation_steps=val_steps,
+    verbose=1   # shows progress bar
+)
+
+print("✅ Training completed!")
+
+# 💾 Save model
+model.save("plant_model.h5")
+
+print("💾 Model saved as plant_model.h5")
+print("🎉 DONE!")

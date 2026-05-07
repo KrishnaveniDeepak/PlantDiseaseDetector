@@ -1,0 +1,51 @@
+import os
+import numpy as np
+from tensorflow.keras.preprocessing import image
+from tensorflow.keras.models import load_model
+
+print("🔍 Loading model...")
+
+# Load trained model
+model = load_model("plant_model.h5")
+
+print("✅ Model loaded!")
+
+# ⚠️ IMPORTANT: Manually define class names (same order as training)
+class_names = [
+     "Apple___Apple_scab",
+    "Apple___Black_rot",
+    "Apple___Cedar_apple_rust",
+    "Apple___healthy",
+    "Blueberry___healthy",
+    "Cherry_(including_sour)___healthy",
+    "Cherry_(including_sour)___Powdery_mildew",
+    "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot",
+    "Corn_(maize)___Common_rust_",
+    "Corn_(maize)___healthy",
+    "Corn_(maize)___Northern_Leaf_Blight",
+    "Grape___Black_rot",
+    "Grape___Esca_(Black_Measles)",
+    "Grape___healthy",
+    "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)"
+]
+
+print("📊 Classes:", class_names)
+
+test_path = r"./test"
+
+print("\n🔍 Testing on images...\n")
+
+for img_name in os.listdir(test_path):
+    img_path = os.path.join(test_path, img_name)
+
+    img = image.load_img(img_path, target_size=(128,128))
+    img_array = image.img_to_array(img) / 255
+    img_array = np.expand_dims(img_array, axis=0)
+
+    pred = model.predict(img_array)
+    class_index = np.argmax(pred)
+    confidence = np.max(pred)
+
+    result = class_names[class_index].replace("___", " - ")
+
+    print(f"{img_name} → {result} ({confidence:.2f})")
